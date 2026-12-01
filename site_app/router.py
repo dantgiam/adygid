@@ -2348,6 +2348,27 @@ def personal_data_consent(request: Request, db: Session = Depends(get_db)):
 
 
 # ─────────────────────────────────────────────
+#  «Демо домики»: готовая демо-страница гостевого дома для разговора
+#  с владельцами. Отдельный статичный HTML без базы, с плашкой «это пример»
+#  и noindex. В sitemap не попадает.
+# ─────────────────────────────────────────────
+
+_DEMO_DOMIKI_FILE = os.path.join(os.path.dirname(__file__), "static", "demo-domiki", "index.html")
+
+
+@router.get("/demo-domiki", response_class=HTMLResponse)
+def demo_domiki_page():
+    with open(_DEMO_DOMIKI_FILE, encoding="utf-8") as fh:
+        html = fh.read()
+    return HTMLResponse(html, headers={"X-Robots-Tag": "noindex", "Cache-Control": "public, max-age=300"})
+
+
+@router.get("/demo-domiki/")
+def demo_domiki_slash():
+    return RedirectResponse("/demo-domiki", status_code=301)
+
+
+# ─────────────────────────────────────────────
 #  robots.txt / sitemap.xml — чтобы поисковики знали, что обходить
 # ─────────────────────────────────────────────
 
