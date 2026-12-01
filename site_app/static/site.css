@@ -112,6 +112,11 @@ nav.main-nav a {
 }
 nav.main-nav a:hover { color: var(--text); background: var(--bg-elevated); }
 nav.main-nav a.active { color: var(--accent-dark); background: var(--accent-soft); }
+/* С пунктом «Демо домики» шапка не влезает на 901–1040px: ужимаем отступы. */
+@media (max-width: 1040px) {
+  nav.main-nav { padding: 0 4px; }
+  nav.main-nav a { padding: 8px 6px; font-size: 13px; }
+}
 
 .header-cta {
   flex: none; font-size: 14px; font-weight: 700; color: #2A2205; background: var(--gold);
