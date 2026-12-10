@@ -1114,10 +1114,40 @@ def _route_detail_dict(db: Session, t: Trail) -> dict:
 _FOOTER_CACHE: dict = {"value": None, "at": 0.0}
 _FOOTER_TTL_S = 120
 
+# Пункты меню. catalog — ключ счётчика из _public_counts.
+# Пустой каталог в меню не обещаем: пункт возвращается, когда появляется
+# хотя бы одна публичная карточка. Подбор, демо, вопросы и клуб — не каталоги.
+_NAV_ITEMS = (
+    {"id": "places", "href": "/mesta", "catalog": "places", "menus": ("desktop", "mobile")},
+    {"id": "routes", "href": "/marshruty", "catalog": "trails", "menus": ("desktop", "mobile")},
+    {"id": "leisure", "href": "/dosug", "catalog": "leisure", "menus": ("desktop", "mobile")},
+    {"id": "podbor", "href": "/podbor", "catalog": None, "menus": ("desktop", "mobile")},
+    {"id": "scenarios", "href": "/kuda", "catalog": "scenarios", "menus": ("desktop", "mobile")},
+    {"id": "districts", "href": "/okrugi", "catalog": "districts", "menus": ("desktop", "mobile")},
+    {"id": "articles", "href": "/stati", "catalog": "articles", "menus": ("desktop", "mobile")},
+    {"id": "demo", "href": "/demo-domiki", "catalog": None, "menus": ("desktop", "mobile")},
+    {"id": "faq", "href": "/voprosy", "catalog": None, "menus": ("mobile",)},
+    {"id": "club", "href": "/klub", "catalog": None, "menus": ("mobile",)},
+)
 
-def _footer_stats(db: Session) -> dict:
-    """Счётчик в подвале рисуется на каждой странице, а меняется раз в
-    несколько дней — держим его в памяти и считаем одним запросом вместо двух."""
+
+def nav_for(menu: str, counts: dict) -> list[dict]:
+    """Пункты одного меню. Раздел с нулём публичных карточек пропускается."""
+    items = []
+    for item in _NAV_ITEMS:
+        if menu not in item["menus"]:
+            continue
+        catalog = item["catalog"]
+        if catalog and int(counts.get(catalog) or 0) <= 0:
+            continue
+        items.append(item)
+    return items
+
+
+def _public_counts(db: Session) -> dict:
+    """Счётчики публичных карточек. Подвал и меню читают их на каждой
+    странице, а меняются они редко — один запрос и короткий кэш.
+    Сброс вместе с главной: любая правка в админке вызывает invalidate_home_cache."""
     now = time.monotonic()
     if _FOOTER_CACHE["value"] is not None and now - _FOOTER_CACHE["at"] < _FOOTER_TTL_S:
         return _FOOTER_CACHE["value"]
@@ -1125,11 +1155,31 @@ def _footer_stats(db: Session) -> dict:
     places_q = select(func.count()).select_from(Checkpoint) \
         .where(Checkpoint.show_as_place == True, Checkpoint.is_published == True).scalar_subquery()
     trails_q = select(func.count()).select_from(Trail).where(Trail.is_published == True).scalar_subquery()
-    places, trails = db.execute(select(places_q, trails_q)).one()
-
-    _FOOTER_CACHE["value"] = {"places": places or 0, "trails": trails or 0}
+    leisure_q = select(func.count()).select_from(LeisureOffer).where(
+        LeisureOffer.is_published == True, LeisureOffer.status == "approved",
+    ).scalar_subquery()
+    articles_q = select(func.count()).select_from(Article).where(Article.is_published == True).scalar_subquery()
+    scenarios_q = select(func.count()).select_from(Scenario).where(Scenario.is_published == True).scalar_subquery()
+    districts_q = select(func.count()).select_from(District).where(District.is_published == True).scalar_subquery()
+    places, trails, leisure, articles, scenarios, districts = db.execute(
+        select(places_q, trails_q, leisure_q, articles_q, scenarios_q, districts_q)
+    ).one()
+    _FOOTER_CACHE["value"] = {
+        "places": places or 0,
+        "trails": trails or 0,
+        "leisure": leisure or 0,
+        "articles": articles or 0,
+        "scenarios": scenarios or 0,
+        "districts": districts or 0,
+    }
     _FOOTER_CACHE["at"] = now
     return _FOOTER_CACHE["value"]
+
+
+def _footer_stats(db: Session) -> dict:
+    """Счётчик в подвале: места и маршруты."""
+    counts = _public_counts(db)
+    return {"places": counts["places"], "trails": counts["trails"]}
 
 
 _CLUB_URL_CACHE: dict = {"value": None, "at": 0.0}
@@ -1209,9 +1259,12 @@ def _difficulty_levels(db: Session) -> dict:
 
 
 def _ctx(request: Request, db: Session, **extra) -> dict:
+    counts = _public_counts(db)
     base = {
         "request": request,
-        "footer_stats": _footer_stats(db),
+        "footer_stats": {"places": counts["places"], "trails": counts["trails"]},
+        "nav_main": nav_for("desktop", counts),
+        "nav_mobile": nav_for("mobile", counts),
         "districts": _district_labels(db),
         "site_url": SITE_URL,
         "canonical_url": SITE_URL + request.url.path,
@@ -2385,6 +2438,8 @@ def render_not_found(request: Request) -> Response:
     except Exception:
         ctx = {
             "request": request, "footer_stats": {"places": 0, "trails": 0},
+            "nav_main": nav_for("desktop", {}),
+            "nav_mobile": nav_for("mobile", {}),
             "districts": _district_labels(db), "site_url": SITE_URL,
             "canonical_url": SITE_URL + request.url.path,
             "yandex_metrika_id": YANDEX_METRIKA_ID, "club_url": CLUB_URL,
@@ -2403,10 +2458,14 @@ def robots_txt():
     return (
         "User-agent: *\n"
         "Allow: /\n"
-        # Служебное — в индексе не нужно
+        # Служебное — в индексе не нужно.
+        # /m: только точный адрес превью в рамке телефона. Знак $ значит
+        # «конец адреса». Без него правило /m закрывает всё, что начинается
+        # на /m, то есть /mesta, /marshruty и /map.
         "Disallow: /admin\n"
         "Disallow: /api/\n"
-        "Disallow: /m\n"
+        "Disallow: /m$\n"
+        "Disallow: /m/\n"
         # Страницы с фильтрами дублируют списки — пусть в индекс идут списки
         "Clean-param: type&district&paid&kid&difficulty\n"
         f"\nSitemap: {SITE_URL}/sitemap.xml\n"
@@ -2521,6 +2580,7 @@ def sitemap_xml(db: Session = Depends(get_db)):
         ("/klub", None, "monthly"),
         ("/podbor", latest(last_places, last_trails), "weekly"),
         ("/dosug", last_leisure, "weekly"),
+        ("/partners", None, "monthly"),
     ]
     urls += scenario_urls + district_urls + place_urls + trail_urls + article_urls + trip_urls + leisure_urls
 

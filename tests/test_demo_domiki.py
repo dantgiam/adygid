@@ -48,6 +48,12 @@ def test_all_images_exist_and_are_served(client):
         assert r.status_code == 200, p
 
 
+def test_owner_cta_goes_to_partners(client):
+    html = client.get("/demo-domiki").text
+    assert 'href="/partners">Хочу такую страницу для своего дома</a>' in html
+    assert "Для владельцев" in html
+
+
 def test_menu_has_demo_domiki_link(client):
     r = client.get("/privacy")
     assert r.status_code == 200

@@ -77,6 +77,20 @@
 
 {% include "_bg_stickers.html" %}
 
+{# Подписи меню. Сами пункты рисует цикл: пустой каталог в него не попадает.
+   Вызовы t() здесь нужны, чтобы ключи остались в админке «Тексты сайта». #}
+{% set nav_labels = {
+  'places': t('nav.places', 'Места'),
+  'routes': t('nav.routes', 'Маршруты'),
+  'leisure': t('nav.leisure', 'Досуг'),
+  'podbor': t('nav.podbor', 'Подбор'),
+  'scenarios': t('nav.scenarios', 'Куда поехать'),
+  'districts': t('nav.districts', 'Районы'),
+  'articles': t('nav.articles', 'Статьи'),
+  'demo': t('nav.demo_domiki', 'Демо домики'),
+  'faq': t('nav.faq', 'Вопросы'),
+  'club': t('nav.club_mobile', 'Клуб АдыГид в MAX')
+} %}
 <header class="site-header">
   <div class="wrap">
     <div class="capsule">
@@ -85,14 +99,9 @@
         <span class="brand-word">АдыГид</span>
       </a>
       <nav class="main-nav">
-        <a href="/mesta" class="{{ 'active' if active_nav == 'places' else '' }}">{{ t('nav.places', 'Места') }}</a>
-        <a href="/marshruty" class="{{ 'active' if active_nav == 'routes' else '' }}">{{ t('nav.routes', 'Маршруты') }}</a>
-        <a href="/dosug" class="{{ 'active' if active_nav == 'leisure' else '' }}">{{ t('nav.leisure', 'Досуг') }}</a>
-        <a href="/podbor" class="{{ 'active' if active_nav == 'podbor' else '' }}">{{ t('nav.podbor', 'Подбор') }}</a>
-        <a href="/kuda" class="{{ 'active' if active_nav == 'scenarios' else '' }}">{{ t('nav.scenarios', 'Куда поехать') }}</a>
-        <a href="/okrugi" class="{{ 'active' if active_nav == 'districts' else '' }}">{{ t('nav.districts', 'Районы') }}</a>
-        <a href="/stati" class="{{ 'active' if active_nav == 'articles' else '' }}">{{ t('nav.articles', 'Статьи') }}</a>
-        <a href="/demo-domiki">{{ t('nav.demo_domiki', 'Демо домики') }}</a>
+        {% for item in nav_main %}
+        <a href="{{ item.href }}"{% if active_nav == item.id %} class="active"{% endif %}>{{ nav_labels[item.id] }}</a>
+        {% endfor %}
       </nav>
       <a class="header-cta" href="/klub">{{ t('nav.club', 'Клуб') }}</a>
       <button type="button" class="menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Открыть меню">
@@ -104,16 +113,9 @@
       </button>
     </div>
     <nav class="mobile-menu" id="mobile-menu" hidden>
-      <a href="/mesta" class="{{ 'active' if active_nav == 'places' else '' }}">{{ t('nav.places', 'Места') }}</a>
-      <a href="/marshruty" class="{{ 'active' if active_nav == 'routes' else '' }}">{{ t('nav.routes', 'Маршруты') }}</a>
-      <a href="/dosug" class="{{ 'active' if active_nav == 'leisure' else '' }}">{{ t('nav.leisure', 'Досуг') }}</a>
-      <a href="/podbor" class="{{ 'active' if active_nav == 'podbor' else '' }}">{{ t('nav.podbor', 'Подбор') }}</a>
-      <a href="/kuda" class="{{ 'active' if active_nav == 'scenarios' else '' }}">{{ t('nav.scenarios', 'Куда поехать') }}</a>
-      <a href="/okrugi" class="{{ 'active' if active_nav == 'districts' else '' }}">{{ t('nav.districts', 'Районы') }}</a>
-      <a href="/stati" class="{{ 'active' if active_nav == 'articles' else '' }}">{{ t('nav.articles', 'Статьи') }}</a>
-      <a href="/voprosy" class="{{ 'active' if active_nav == 'faq' else '' }}">{{ t('nav.faq', 'Вопросы') }}</a>
-      <a href="/demo-domiki">{{ t('nav.demo_domiki', 'Демо домики') }}</a>
-      <a href="/klub" class="{{ 'active' if active_nav == 'club' else '' }}">{{ t('nav.club_mobile', 'Клуб АдыГид в MAX') }}</a>
+      {% for item in nav_mobile %}
+      <a href="{{ item.href }}"{% if active_nav == item.id %} class="active"{% endif %}>{{ nav_labels[item.id] }}</a>
+      {% endfor %}
     </nav>
   </div>
 </header>
@@ -133,6 +135,7 @@
     </div>
     <a class="footer-faq" href="/voprosy">{{ t('footer.faq', 'Частые вопросы') }}</a>
     <div class="footer-legal">
+      <a href="/partners">{{ t('footer.owners', 'Владельцам') }}</a>
       <a href="/avtor">{{ t('footer.author', 'Об авторе') }}</a>
       <a href="/privacy">{{ t('footer.privacy', 'Политика конфиденциальности') }}</a>
       <a href="#cookie-banner" id="cookie-settings">Настройки cookie</a>
