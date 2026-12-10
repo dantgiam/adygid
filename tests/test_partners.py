@@ -1,10 +1,10 @@
 """Партнёры: /partners (301 с /partneram), анкета и админка /admin/partners.
 
-Главное: партнёр ничего не платит; без PARTNER_PD_IN_SITE_DB телефон и имя
-в базу сайта не пишутся (152-ФЗ, база не в РФ); в лидах нет ПД туриста;
-сервисный сбор и скидка по умолчанию считаются от цены партнёра.
+Главное: гостю бесплатно, с партнёра около 5%; без PARTNER_PD_IN_SITE_DB телефон и имя
+в базу сайта не пишутся (152-ФЗ, база не в РФ); в лидах нет ПД туриста.
 """
 import os
+import re
 
 os.environ["DATABASE_URL"] = "postgresql+psycopg://adygid:adygid@localhost:5432/adygid_test"
 os.environ["ADMIN_USER"] = "admin"
@@ -47,15 +47,19 @@ def test_taxonomy_shape():
     assert tx.valid_pair("rental", "tubing") and not tx.valid_pair("rental", "rafting")
 
 
-def test_page_is_public_noindex_and_sells(client):
+def test_page_is_public_indexable_and_sells(client):
     r = client.get("/partners")
     assert r.status_code == 200
-    assert "ничего не платите" in r.text or "не платите" in r.text
     assert "без оплаты за рекламу" in r.text
-    assert '<meta name="robots" content="noindex, follow">' in r.text
+    assert "Гостю бесплатно" in r.text or "Гостю это бесплатно" in r.text
+    assert "около 5%" in r.text
+    assert "Первые месяцы для ранних партнёров" in r.text
+    assert "Турист платит АдыГиду" not in r.text
+    assert "4 750" not in r.text
+    assert '<meta name="robots" content="index, follow">' in r.text
     assert 'id="partner-form"' in r.text and "/soglasie" in r.text and "/privacy" in r.text
     assert 'name="contact_phone"' not in r.text  # по умолчанию телефон — через бота
-    assert "5 000 ₽" in r.text and "4 750 ₽" in r.text and "−250 ₽" in r.text
+    assert "5 000 ₽" in r.text and "250 ₽" in r.text
     assert "Реклама" in r.text and "Рекомендуем" in r.text  # тизер с маркировкой
     assert 'id="pt-sticky"' in r.text
     assert "partners.css" in r.text and "partners.js" in r.text
@@ -70,17 +74,14 @@ def test_old_url_redirects(client):
         assert r.status_code == 301 and r.headers["location"] == "/partners"
 
 
-def test_page_hidden_from_rest_of_site(client):
+def test_owners_link_footer_and_sitemap(client):
+    home = client.get("/").text
+    assert re.search(r'class="footer-legal"[\s\S]*?<a href="/partners">Владельцам</a>', home)
+    assert 'href="/partneram"' not in home
     sm = client.get("/sitemap.xml").text
-    assert "/partners" not in sm and "/partneram" not in sm
-    pages = ["/", "/mesta", "/marshruty", "/stati", "/kuda", "/okrugi", "/voprosy", "/klub", "/podbor", "/robots.txt"]
-    pages += [loc.split("</loc>")[0].split("://", 1)[1].split("/", 1)[1] for loc in sm.split("<loc>")[1:40]]
-    for path in pages:
-        path = path if path.startswith("/") else "/" + path
-        r = client.get(path)
-        if r.status_code != 200:
-            continue
-        assert "/partners" not in r.text and "/partneram" not in r.text, path
+    assert "/partners" in sm and "/partneram" not in sm
+    demo = client.get("/demo-domiki").text
+    assert 'href="/partners">Хочу такую страницу для своего дома</a>' in demo
 
 
 def test_audience_numbers_are_real_and_rounded_down(client):
