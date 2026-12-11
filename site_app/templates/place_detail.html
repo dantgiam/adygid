@@ -11,7 +11,7 @@
 {# TouristAttraction (+ Offer, если цена проверена) собирается в seo.place_ld:
    часы, цена, наличные и животные попадают в разметку только из
    проверенных фактов карточки. #}
-{% for block in place_ld %}
+{% for block in jsonld_place_blocks(place_ld, site_url) %}
 <script type="application/ld+json">
 {{ block | tojson }}
 </script>

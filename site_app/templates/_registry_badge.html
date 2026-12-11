@@ -1,0 +1,6 @@
+{# Бейдж реестрового номера гостевого дома.
+   Пустой номер ничего не печатает. Кнопку брони этот макрос не рисует. #}
+{% macro badge(number, example=false) -%}
+{%- set html = registry_badge_html(number, example=example) -%}
+{%- if html -%}{{ html }}{%- endif -%}
+{%- endmacro %}
