@@ -44,11 +44,28 @@ def test_home_hero_is_prioritized_and_sized(client):
     assert "fetchpriority='high'" in src or 'fetchpriority="high"' in src
     assert "width=800, height=800" in src
     assert "width=800, height=500" in src
+    # Сезонные кадры на первом экране не спорят с текстом за канал.
+    assert "fetchpriority='low'" in src
     covers = (ROOT / "site_app" / "templates" / "_cards.html").read_text(encoding="utf-8")
     assert "width=900, height=600" in covers
     assert "width=1600, height=1000" in covers
+    # У приоритетной картинки нет decoding=async: он откладывает отрисовку LCP.
+    assert "fetchpriority == 'high' and decoding == 'async'" in covers
     home = client.get("/")
     assert home.status_code == 200
+
+
+def test_catalog_lcp_image_is_preloaded_and_not_lazy():
+    """Первая обложка каталога — LCP. Её нельзя откладывать через loading=lazy."""
+    places = (ROOT / "site_app" / "templates" / "places_list.html").read_text(encoding="utf-8")
+    routes = (ROOT / "site_app" / "templates" / "routes_list.html").read_text(encoding="utf-8")
+    assert "lcp_preload" in places and "lcp_preload" in routes
+    assert "fetchpriority=('high' if ns.left == 2 else '')" in places
+    assert "loading=''" in places
+    doors = (ROOT / "site_app" / "templates" / "_doors.html").read_text(encoding="utf-8")
+    assert "background-image" not in doors
+    assert 'loading="lazy"' in doors
+    assert "fetchpriority=\"high\"" in doors
 
 
 def test_helper_is_safe_without_metrika_id():

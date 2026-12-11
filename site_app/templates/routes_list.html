@@ -3,6 +3,9 @@
 
 {% block title %}{{ tp('routes.meta.title', 'Маршруты по Адыгее — АдыГид') }}{% endblock %}
 {% block meta_description %}{{ tp('routes.meta.desc', 'Пешие, конные, джип- и сплав-маршруты по Адыгее с фильтром по району и сложности.') }}{% endblock %}
+{% block extra_head %}
+{% for r in routes if r.cover %}{% if loop.first %}{{ cards.lcp_preload(r.cover, img_sizes.card) }}{% endif %}{% endfor %}
+{% endblock %}
 
 {% block content %}
 <section class="section" style="padding-top:40px">
@@ -38,7 +41,15 @@
 
     {% if routes %}
     <div class="grid">
-      {% for r in routes %}{{ cards.route_card(r) }}{% endfor %}
+      {% set ns = namespace(left=2) %}
+      {% for r in routes %}
+        {% if ns.left > 0 and r.cover %}
+          {{ cards.route_card(r, loading='', fetchpriority=('high' if ns.left == 2 else '')) }}
+          {% set ns.left = ns.left - 1 %}
+        {% else %}
+          {{ cards.route_card(r) }}
+        {% endif %}
+      {% endfor %}
     </div>
     {% else %}
     <div class="empty-state">По этим фильтрам ничего не нашлось — попробуйте сбросить часть условий.</div>

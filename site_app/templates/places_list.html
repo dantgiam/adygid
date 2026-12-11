@@ -3,6 +3,9 @@
 
 {% block title %}{{ tp('places.meta.title', 'Места Адыгеи — АдыГид') }}{% endblock %}
 {% block meta_description %}{{ tp('places.meta.desc', 'Водопады, пещеры, каньоны и другие места Адыгеи с фильтром по району и типу.') }}{% endblock %}
+{% block extra_head %}
+{% for p in places if p.cover %}{% if loop.first %}{{ cards.lcp_preload(p.cover, img_sizes.card) }}{% endif %}{% endfor %}
+{% endblock %}
 
 {% block content %}
 <section class="section" style="padding-top:40px">
@@ -37,7 +40,18 @@
 
     {% if places %}
     <div class="grid">
-      {% for p in places %}{{ cards.place_card(p) }}{% endfor %}
+      {# Две первые обложки — первый экран телефона (сетка в две колонки).
+         У них нет lazy: иначе браузер откладывает именно LCP-картинку.
+         Приоритет только у первой, вторая не спорит с ней за канал. #}
+      {% set ns = namespace(left=2) %}
+      {% for p in places %}
+        {% if ns.left > 0 and p.cover %}
+          {{ cards.place_card(p, loading='', fetchpriority=('high' if ns.left == 2 else '')) }}
+          {% set ns.left = ns.left - 1 %}
+        {% else %}
+          {{ cards.place_card(p) }}
+        {% endif %}
+      {% endfor %}
     </div>
     {% else %}
     <div class="empty-state">По этим фильтрам ничего не нашлось — попробуйте сбросить часть условий.</div>

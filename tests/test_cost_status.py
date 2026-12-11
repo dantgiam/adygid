@@ -2,8 +2,9 @@
 
 PATCH с {"is_paid": null} сбрасывает статус в «не проверено».
 Тело без ключа is_paid прежнее значение не меняет.
-Гость при null видит «уточняем, скоро появится :)», не «Платно»,
-«Бесплатно» и не ноль. В API значение остаётся null.
+Гость на странице места при null видит «уточняем, скоро появится :)», не «Платно»,
+«Бесплатно» и не ноль. На карточке каталога эту заглушку не показываем.
+В API значение остаётся null.
 """
 import os
 import re
@@ -294,13 +295,15 @@ def test_render_paid_free_and_unknown(client):
         assert "Платно" not in free_card
         assert "Бесплатно" not in free_card
         assert UNKNOWN_COPY not in free_card
-        assert f">{UNKNOWN_COPY}</span>" in unknown_card
-        assert "Платно" not in unknown_card
+        # Заглушка живёт на странице места, не на карточке: иначе каталог
+        # выглядит незаполненным. Платное место по-прежнему с бейджем.
+        assert UNKNOWN_COPY not in unknown_card
+        assert ">Платно</span>" not in unknown_card
         assert "Бесплатно" not in unknown_card
         assert "эту пометку гость не видит" not in unknown_card
 
         routes = client.get("/marshruty").text
-        assert f">{UNKNOWN_COPY}</span>" in _card(routes, "CostRenderUnknownRoute")
+        assert UNKNOWN_COPY not in _card(routes, "CostRenderUnknownRoute")
         assert UNKNOWN_COPY not in _card(routes, "CostRenderPaidRoute")
         assert UNKNOWN_COPY not in _card(routes, "CostRenderFreeRoute")
         assert "Платно" not in _card(routes, "CostRenderPaidRoute")

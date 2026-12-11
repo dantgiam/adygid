@@ -1,14 +1,22 @@
 {# anchor нужен кнопке «Куда вы едете?» из шапки главной; на других страницах
    блок дверей выводится как раньше. #}
-{% macro doors_grid(doors, title, note, anchor=None) %}
+{% macro doors_grid(doors, title, note, anchor=None, prioritize=false) %}
 <section class="section doors-section"{% if anchor %} id="{{ anchor }}"{% endif %}>
   <div class="wrap">
     <div class="section-head"><h2>{{ title }}</h2></div>
     {% if note %}<p class="section-note">{{ note }}</p>{% endif %}
     <div class="doors">
+      {# Обложка была фоном на исходный файл (часто 100+ КБ) и качалась сразу,
+         в одном потоке с CSS. Картинкой с srcset она ужимается в WebP и на
+         главной не лезет вперёд абзаца, который там и есть LCP. На /kuda
+         плитки — первый экран, поэтому первые две грузим сразу. #}
+      {% set ns = namespace(left=(2 if prioritize else 0)) %}
       {% for d in doors %}
       {% if d.cover %}
-      <a class="door door-photo" href="{{ d.url }}" style="background-image:url('{{ d.cover }}')">
+      <a class="door door-photo" href="{{ d.url }}">
+        {% set ss = d.cover|img_srcset %}{% set hot = ns.left > 0 %}
+        <img src="{{ d.cover|img_src(480 if hot else 800) }}"{% if ss %} srcset="{{ ss }}" sizes="{{ img_sizes.card }}"{% endif %} alt="" width="800" height="1000"{% if ns.left == 2 %} fetchpriority="high"{% elif not hot %} loading="lazy" decoding="async" fetchpriority="low"{% endif %}>
+        {% if hot %}{% set ns.left = ns.left - 1 %}{% endif %}
         <span class="door-photo-veil" aria-hidden="true"></span>
         <span class="door-main">
           <span class="door-title">{{ d.door }}</span>

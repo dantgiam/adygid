@@ -19,12 +19,18 @@ RENDER_MARK = "/storage/v1/render/image/public/"
 DEFAULT_WIDTHS = (480, 800, 1280)
 DEFAULT_QUALITY = 70
 DEFAULT_SRC_WIDTH = 800
-CARD_SIZES = "(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 400px"
+# Сетка карточек — две колонки до 900px (site.css .grid), не одна на всю
+# ширину. 92vw заставляло телефон качать кандидат 1280px на слот ~180px:
+# это и была обложка, которую Lighthouse считает LCP каталога.
+CARD_SIZES = "(max-width: 900px) 44vw, 400px"
 HERO_SIZES = "(max-width: 1100px) 100vw, 1100px"
 ARTICLE_SIZES = "(max-width: 800px) 100vw, 800px"
 FAQ_SIZES = "72px"
-HOME_PHOTO_SIZES = "(max-width: 640px) 42vw, 400px"
-SEASONAL_SIZES = "(max-width: 640px) 92vw, 360px"
+# На ширине до 860px фото автора — квадрат не шире 168px (float в шапке).
+# Прежние 400px после 640px отдавали на такой экран файл 800–1280px.
+HOME_PHOTO_SIZES = "(max-width: 860px) 168px, 400px"
+# Сезонный блок на телефоне тоже в две колонки, картинка ~160px, не 92vw.
+SEASONAL_SIZES = "(max-width: 799px) 42vw, 280px"
 PODBOR_STOP_SIZES = "(max-width: 640px) 92vw, 420px"
 
 _IMG_RE = re.compile(r"<img\b([^>]*?)(/?)>", re.IGNORECASE)

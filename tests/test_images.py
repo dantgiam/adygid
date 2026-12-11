@@ -65,6 +65,21 @@ def test_enhance_skips_local_assets():
     assert enhance_html_images(html) == html
 
 
+def test_mobile_slots_do_not_request_a_full_width_candidate():
+    """Телефон рисует карточку в пол-экрана. sizes=92vw выбирал файл 1280px."""
+    from site_app.images import CARD_SIZES, HOME_PHOTO_SIZES, SEASONAL_SIZES
+
+    assert "92vw" not in CARD_SIZES
+    assert CARD_SIZES.startswith("(max-width: 900px) 44vw")
+    assert "168px" in HOME_PHOTO_SIZES
+    assert "860px" in HOME_PHOTO_SIZES
+    assert "92vw" not in SEASONAL_SIZES
+    assert "42vw" in SEASONAL_SIZES
+    js = (ROOT / "site_app/static/site.js").read_text(encoding="utf-8")
+    assert "(max-width: 900px) 44vw, 400px" in js
+    assert "92vw" not in js
+
+
 def test_templates_and_js_wire_srcset():
     cards = (ROOT / "site_app/templates/_cards.html").read_text(encoding="utf-8")
     assert "img_srcset" in cards
