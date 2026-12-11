@@ -9,18 +9,7 @@
 
 {% block extra_ld %}
 <script type="application/ld+json">
-{{ {
-  "@context": "https://schema.org",
-  "@type": "TouristTrip",
-  "name": route.name,
-  "description": route.seo_description or route.excerpt or route.name,
-  "url": canonical_url,
-  "touristType": "Пеший туризм",
-  "itinerary": {
-    "@type": "ItemList",
-    "itemListElement": route.checkpoints | map(attribute='name') | list
-  }
-} | tojson }}
+{{ jsonld_trip(route, site_url, canonical_url) | tojson }}
 </script>
 {{ faqui.ld(faq_ld) }}
 {{ faqui.ld(breadcrumbs_ld) }}

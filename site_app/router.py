@@ -34,6 +34,8 @@ from site_app.podbor_catalog import catalog_items, invalidate_podbor_cache, load
 from site_app import images as site_images
 from site_app import seo
 from site_app import trip_facts
+from site_app.guest_registry import inject_demo_page, install as install_guest_registry
+from site_app.jsonld import install as install_jsonld
 from site_app import site_texts
 from site_app import travel_notices
 from site_app.autolink import autolink
@@ -116,6 +118,8 @@ def _abs_url(url: Optional[str]) -> str:
 templates.env.filters["abs_url"] = _abs_url
 # t('ключ', 'текст') / tp(...) — тексты, которые правятся в админке «Тексты сайта».
 site_texts.install(templates.env)
+install_jsonld(templates.env)
+install_guest_registry(templates.env)
 # /mesta/<id> в любом выводе шаблона (тексты из базы, url карточек, JSON для
 # скриптов) → /mesta/<slug>: внутренние ссылки сразу канонические.
 templates.env.finalize = site_urls.jinja_finalize
@@ -2350,7 +2354,9 @@ def personal_data_consent(request: Request, db: Session = Depends(get_db)):
 # ─────────────────────────────────────────────
 #  «Демо домики»: готовая демо-страница гостевого дома для разговора
 #  с владельцами. Отдельный статичный HTML без базы, с плашкой «это пример»
-#  и noindex. В sitemap не попадает.
+#  и noindex. В sitemap не попадает. Реестровый номер, если он есть
+#  в site_app/data/demo_house.json, дописывается отдельно и не трогает
+#  кнопку брони в самом файле.
 # ─────────────────────────────────────────────
 
 _DEMO_DOMIKI_FILE = os.path.join(os.path.dirname(__file__), "static", "demo-domiki", "index.html")
@@ -2359,7 +2365,7 @@ _DEMO_DOMIKI_FILE = os.path.join(os.path.dirname(__file__), "static", "demo-domi
 @router.get("/demo-domiki", response_class=HTMLResponse)
 def demo_domiki_page():
     with open(_DEMO_DOMIKI_FILE, encoding="utf-8") as fh:
-        html = fh.read()
+        html = inject_demo_page(fh.read())
     return HTMLResponse(html, headers={"X-Robots-Tag": "noindex", "Cache-Control": "public, max-age=300"})
 
 

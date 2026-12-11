@@ -39,25 +39,10 @@
 <link rel="stylesheet" href="/assets/site.css?v={{ asset_version }}">
 {% block extra_head %}{% endblock %}
 
-<script type="application/ld+json">
-{{ {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "АдыГид",
-  "alternateName": "Личный гид по Адыгее",
-  "url": site_url,
-  "inLanguage": "ru-RU"
-} | tojson }}
-</script>
+{% include "_jsonld_website.html" %}
 {% block organization_ld %}
 <script type="application/ld+json">
-{{ {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "АдыГид",
-  "url": site_url,
-  "logo": site_url ~ "/assets/logo-cat.png"
-} | tojson }}
+{{ jsonld_organization(site_url) | tojson }}
 </script>
 {% endblock %}
 {% block extra_ld %}{% endblock %}
