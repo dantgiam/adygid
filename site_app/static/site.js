@@ -246,7 +246,7 @@ document.addEventListener("click", (e) => {
       img.width = 900;
       img.height = 600;
       if (data.cover_style) img.style.cssText = data.cover_style;
-      window.adygidApplyImg(img, data.cover, "(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 400px", 800);
+      window.adygidApplyImg(img, data.cover, "(max-width: 900px) 44vw, 400px", 800);
       cover.prepend(img);
     }
   }
@@ -516,7 +516,7 @@ document.querySelectorAll("form.filters").forEach((form) => {
         const coverSrc = item.cover ? window.adygidImg(item.cover, 800) : "";
         const coverSet = item.cover ? window.adygidSrcset(item.cover) : "";
         const cover = item.cover
-          ? `<img class="cover-img" src="${escapeHtml(coverSrc)}"${coverSet ? ` srcset="${escapeHtml(coverSet)}" sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 400px"` : ""} alt="" width="900" height="600" loading="lazy" decoding="async">`
+          ? `<img class="cover-img" src="${escapeHtml(coverSrc)}"${coverSet ? ` srcset="${escapeHtml(coverSet)}" sizes="(max-width: 900px) 44vw, 400px"` : ""} alt="" width="900" height="600" loading="lazy" decoding="async">`
           : "";
         return `<a class="card" href="${url}">
           <div class="cover">${cover}</div>

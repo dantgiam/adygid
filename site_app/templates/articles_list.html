@@ -3,6 +3,9 @@
 
 {% block title %}{{ tp('articles.meta.title', 'Статьи о поездке в Адыгею — АдыГид') }}{% endblock %}
 {% block meta_description %}{{ tp('articles.meta.desc', 'Что взять с собой, куда поехать в первую очередь и планы поездки в Адыгею на 2-3, 4-5 дней или неделю.') }}{% endblock %}
+{% block extra_head %}
+{% for a in articles if a.cover %}{% if loop.first %}{{ cards.lcp_preload(a.cover, img_sizes.card) }}{% endif %}{% endfor %}
+{% endblock %}
 
 {% block content %}
 <section class="section" style="padding-top:40px">
@@ -12,7 +15,15 @@
     <p class="section-note">{{ t('articles.author_note', 'Тексты пишет Данила, автор АдыГид.') }} <a href="/avtor">{{ t('articles.author_link', 'Об авторе') }}</a></p>
     {% if articles %}
     <div class="grid">
-      {% for a in articles %}{{ cards.article_card(a) }}{% endfor %}
+      {% set ns = namespace(left=2) %}
+      {% for a in articles %}
+        {% if ns.left > 0 and a.cover %}
+          {{ cards.article_card(a, loading='', fetchpriority=('high' if ns.left == 2 else '')) }}
+          {% set ns.left = ns.left - 1 %}
+        {% else %}
+          {{ cards.article_card(a) }}
+        {% endif %}
+      {% endfor %}
     </div>
     {% else %}
     <div class="empty-state">Статьи готовятся — первые появятся здесь совсем скоро.</div>

@@ -432,7 +432,8 @@
   function costLine(x) {
     if (x.is_paid === true) return "Стоимость: платно" + (x.price_note ? " · " + x.price_note : "");
     if (x.is_paid === false) return "Стоимость: бесплатно";
-    return "Стоимость: уточняем, скоро появится :)";
+    // Цену ещё не сверили — строку не рисуем, иначе карточки выглядят черновиком.
+    return "";
   }
   function vt(x) {
     const v = x.visit;
@@ -453,7 +454,8 @@
     const diff = DIFF[x.difficulty] ? "<span>" + DIFF[x.difficulty] + " · по карточке</span>" : "";
     const winter = state.answers.season === "winter" && x.winter_ok === "unknown" ? "<span>Зимой — уточнить подход</span>" : "";
     const because = block === "also" ? "Не из выбранных тем — для разнообразия" : why(x);
-    return '<article class="podbor-card' + (block === "also" ? " is-also" : "") + '" data-type="' + x.type + '" data-id="' + x.id + '"><div class="podbor-photo">' + photo + '<span class="podbor-badge">' + (x.type === "route" ? "Маршрут" : "Место") + "</span><span class=\"podbor-area\">" + esc(AREA_NAMES[x.area] || "Адыгея") + '</span></div><div class="podbor-cardbody"><h3>' + esc(x.name) + '</h3><div class="podbor-why">' + esc(because) + '</div><div class="podbor-facts">' + vt(x) + diff + winter + "</div>" + acts(x) + moreLink(x, block === "also" ? "also" : "main", pos) + '<details><summary>Что проверить перед поездкой</summary><p>Режим, подход и условия на дату. Время на месте и в дороге — ориентир (≈), не обещание.</p><p>' + esc(costLine(x)) + "</p></details></div></article>";
+    const cost = costLine(x);
+    return '<article class="podbor-card' + (block === "also" ? " is-also" : "") + '" data-type="' + x.type + '" data-id="' + x.id + '"><div class="podbor-photo">' + photo + '<span class="podbor-badge">' + (x.type === "route" ? "Маршрут" : "Место") + "</span><span class=\"podbor-area\">" + esc(AREA_NAMES[x.area] || "Адыгея") + '</span></div><div class="podbor-cardbody"><h3>' + esc(x.name) + '</h3><div class="podbor-why">' + esc(because) + '</div><div class="podbor-facts">' + vt(x) + diff + winter + "</div>" + acts(x) + moreLink(x, block === "also" ? "also" : "main", pos) + '<details><summary>Что проверить перед поездкой</summary><p>Режим, подход и условия на дату. Время на месте и в дороге — ориентир (≈), не обещание.</p>' + (cost ? "<p>" + esc(cost) + "</p>" : "") + "</details></div></article>";
   }
   function summary() {
     return QUESTIONS.map((q, i) => {

@@ -38,18 +38,30 @@
 {% macro rimg(src, alt='', class='', sizes='', width='', height='', loading='lazy', fetchpriority='', style='', decoding='async', src_width=800) %}
 {% if src %}
 {%- set ss = src|img_srcset -%}
-<img{% if class %} class="{{ class }}"{% endif %} src="{{ src|img_src(src_width) }}"{% if ss %} srcset="{{ ss }}" sizes="{{ sizes or img_sizes.card }}"{% endif %} alt="{{ alt }}"{% if width %} width="{{ width }}"{% endif %}{% if height %} height="{{ height }}"{% endif %}{% if loading %} loading="{{ loading }}"{% endif %}{% if fetchpriority %} fetchpriority="{{ fetchpriority }}"{% endif %}{% if decoding %} decoding="{{ decoding }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}>
+{# decoding=async у картинки с fetchpriority=high откладывает её отрисовку:
+   декодер ждёт свободный кадр, и LCP сдвигается. У приоритетной кадр
+   декодируется сразу, атрибут не пишем. #}
+{%- set dec = '' if (fetchpriority == 'high' and decoding == 'async') else decoding -%}
+<img{% if class %} class="{{ class }}"{% endif %} src="{{ src|img_src(src_width) }}"{% if ss %} srcset="{{ ss }}" sizes="{{ sizes or img_sizes.card }}"{% endif %} alt="{{ alt }}"{% if width %} width="{{ width }}"{% endif %}{% if height %} height="{{ height }}"{% endif %}{% if loading %} loading="{{ loading }}"{% endif %}{% if fetchpriority %} fetchpriority="{{ fetchpriority }}"{% endif %}{% if dec %} decoding="{{ dec }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}>
 {% endif %}
 {% endmacro %}
 
-{% macro cover_img(src, style) %}
-{{ rimg(src, class='cover-img', sizes=img_sizes.card, width=900, height=600, loading='lazy', style=style) }}
+{# Первая обложка каталога — кандидат LCP. src на 480px совпадает с тем,
+   что телефон выберет из srcset: иначе часть браузеров качает и fallback. #}
+{% macro cover_img(src, style, loading='lazy', fetchpriority='') %}
+{{ rimg(src, class='cover-img', sizes=img_sizes.card, width=900, height=600, loading=loading, fetchpriority=fetchpriority, style=style, src_width=(480 if fetchpriority == 'high' else 800)) }}
 {% endmacro %}
 
-{% macro place_card(item) %}
+{% macro lcp_preload(src, sizes) %}
+{% if src %}
+<link rel="preload" as="image" href="{{ src|img_src(480) }}"{% set ss = src|img_srcset %}{% if ss %} imagesrcset="{{ ss }}" imagesizes="{{ sizes or img_sizes.card }}"{% endif %} fetchpriority="high">
+{% endif %}
+{% endmacro %}
+
+{% macro place_card(item, loading='lazy', fetchpriority='') %}
 <a class="card" href="{{ item.url }}">
   <div class="cover">
-    {{ cover_img(item.cover, item.cover_style) }}
+    {{ cover_img(item.cover, item.cover_style, loading=loading, fetchpriority=fetchpriority) }}
     {% if item.popularity == 'top' %}<span class="top-badge">ТОП</span>{% endif %}
     <button type="button" class="fav-btn fav-btn-card" data-type="place" data-id="{{ item.id }}" aria-label="Добавить в избранное" onclick="event.preventDefault()">{{ fav_icon() }}</button>
   </div>
@@ -59,8 +71,11 @@
     {% if item.excerpt %}<p class="excerpt">{{ item.excerpt }}</p>{% endif %}
     <div class="tags">
       {% if item.category and item.category.name %}<span class="tag tag-cat">{{ item.category.icon_svg | safe }}{{ item.category.name }}</span>{% endif %}
-      {% if item.is_paid is true %}<span class="tag">Платно</span>
-      {% elif item.is_paid is none %}<span class="tag">{{ item.price_label }}</span>{% endif %}
+      {# Непроверенную стоимость (is_paid is none) на карточке не пишем:
+         «уточняем, скоро появится :)» стояло почти на каждой и каталог
+         выглядел незаполненным. Страница места по-прежнему говорит, что
+         цену ещё не сверили. Платное место оставляет бейдж «Платно». #}
+      {% if item.is_paid is true %}<span class="tag">Платно</span>{% endif %}
       {% if item.kid_friendly %}<span class="tag">Для детей</span>{% endif %}
       {% if item.distance_label %}<span class="tag">📍 {{ item.distance_label }}</span>{% endif %}
       {% if item.likes_label %}<span class="tag tag-likes">♥ {{ item.likes_label }}</span>{% endif %}
@@ -69,10 +84,10 @@
 </a>
 {% endmacro %}
 
-{% macro route_card(item) %}
+{% macro route_card(item, loading='lazy', fetchpriority='') %}
 <a class="card" href="{{ item.url }}">
   <div class="cover">
-    {{ cover_img(item.cover, item.cover_style) }}
+    {{ cover_img(item.cover, item.cover_style, loading=loading, fetchpriority=fetchpriority) }}
     {% if item.popularity == 'top' %}<span class="top-badge">ТОП</span>{% endif %}
     <button type="button" class="fav-btn fav-btn-card" data-type="route" data-id="{{ item.id }}" aria-label="Добавить в избранное" onclick="event.preventDefault()">{{ fav_icon() }}</button>
   </div>
@@ -84,7 +99,6 @@
     <div class="tags">
       {% if item.category and item.category.name %}<span class="tag tag-cat">{{ item.category.icon_svg | safe }}{{ item.category.name }}</span>{% endif %}
       {% if item.difficulty_label %}<span class="tag">{{ item.difficulty_label }}</span>{% endif %}
-      {% if item.is_paid is none %}<span class="tag">{{ item.price_label }}</span>{% endif %}
       {% if item.duration_label %}<span class="tag">{{ item.duration_label }}</span>{% endif %}
       {% if item.likes_label %}<span class="tag tag-likes">♥ {{ item.likes_label }}</span>{% endif %}
     </div>
@@ -122,9 +136,9 @@
 {% endif %}
 {% endmacro %}
 
-{% macro article_card(item) %}
+{% macro article_card(item, loading='lazy', fetchpriority='') %}
 <a class="card article-card" href="{{ item.url }}">
-  <div class="cover">{{ cover_img(item.cover, item.cover_style) }}</div>
+  <div class="cover">{{ cover_img(item.cover, item.cover_style, loading=loading, fetchpriority=fetchpriority) }}</div>
   <div class="body">
     {% if item.district_label %}<span class="kicker">{{ item.district_label }}</span>{% endif %}
     <h3>{{ item.title }}</h3>

@@ -75,7 +75,7 @@
       <div class="seasonal-grid">
         {% for item in seasonal["items"] %}
         <a class="seasonal-item" href="{{ item.url }}" data-seasonal-click data-target="{{ item.url }}">
-          <span class="seasonal-cover">{% if item.cover %}{{ cards.rimg(item.cover, sizes=img_sizes.seasonal, width=800, height=500, loading='lazy', style=item.cover_style) }}{% endif %}</span>
+          <span class="seasonal-cover">{% if item.cover %}{{ cards.rimg(item.cover, sizes=img_sizes.seasonal, width=800, height=500, loading='lazy', fetchpriority='low', style=item.cover_style) }}{% endif %}</span>
           <span class="seasonal-text">
             <span class="seasonal-label">{{ item.label }}</span>
             <span class="seasonal-note">{{ item.note }}</span>

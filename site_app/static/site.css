@@ -709,15 +709,20 @@ h1.article-title {
    обычным рядом (правило выше) — сетка не ждёт, пока все фото будут готовы. */
 .door-photo {
   position: relative; overflow: hidden; aspect-ratio: 4 / 5;
-  background-size: cover; background-position: center; border: none; padding: 0;
+  background: linear-gradient(135deg, var(--accent-soft), var(--bg-elevated));
+  border: none; padding: 0;
   box-shadow: var(--shadow);
+}
+.door-photo > img {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+  object-fit: cover; z-index: 0;
 }
 .door-photo:hover { border-color: transparent; }
 .door-photo-veil {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(180deg, rgba(8, 12, 6, 0) 28%, rgba(6, 10, 5, .55) 60%, rgba(4, 7, 3, .92) 100%);
 }
-.door-photo .door-main { position: absolute; left: 20px; right: 20px; bottom: 18px; flex: none; }
+.door-photo .door-main { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 18px; flex: none; }
 .door-photo .door-title { color: #fff; font-size: 21px; text-shadow: 0 1px 10px rgba(0, 0, 0, .35); }
 .door-photo .door-hint { color: rgba(255, 255, 255, .9); text-shadow: 0 1px 8px rgba(0, 0, 0, .3); margin-top: 4px; }
 
